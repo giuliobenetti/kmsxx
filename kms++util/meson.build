@@ -40,8 +40,12 @@ if thread_dep.found()
 endif
 
 pixpat_proj = subproject('pixpat',
-    default_options : ['config=pixpat-native/profiles/pattern_only.toml'])
-libpixpat_dep = pixpat_proj.get_variable('libpixpat_static_dep')
+    default_options : [
+        'config=pixpat-native/profiles/pattern_only.toml',
+        # Embed pixpat into kms++util
+        'default_library=static',
+    ])
+libpixpat_dep = pixpat_proj.get_variable('libpixpat_dep')
 
 libkmsxxutil_deps = [ libkmsxx_dep, thread_dep, libpixpat_dep ]
 

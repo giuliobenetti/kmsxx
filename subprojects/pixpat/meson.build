@@ -6,6 +6,7 @@ project('pixpat', 'cpp',
         # debug / debugoptimized (the project default) so deep-level
         # invariant checks remain a debugging aid.
         'b_ndebug=if-release',
+        'default_library=both',
     ],
     version : '1.1.0',
     # 1.1 for meson.options support.
@@ -79,27 +80,27 @@ public_includes = include_directories('pixpat-native/inc')
 
 pixpat_args = ['-fvisibility-inlines-hidden']
 
-libpixpat = both_libraries('pixpat',
-                           pixpat_sources, generated,
-                           install : true,
-                           include_directories : [private_includes, config_includes],
-                           cpp_args : pixpat_args,
-                           dependencies : [threads_dep],
-                           gnu_symbol_visibility : 'hidden',
-                           version : meson.project_version())
+# As a subproject, pixpat is internal to the parent project
+install_pixpat = not meson.is_subproject()
+
+libpixpat = library('pixpat',
+                    pixpat_sources, generated,
+                    install : install_pixpat,
+                    include_directories : [private_includes, config_includes],
+                    cpp_args : pixpat_args,
+                    dependencies : [threads_dep],
+                    gnu_symbol_visibility : 'hidden',
+                    version : meson.project_version())
 
 libpixpat_dep = declare_dependency(include_directories : public_includes,
-                                   link_with : libpixpat.get_shared_lib())
+                                   link_with : libpixpat)
 
-# Internal dep that embeds pixpat into the linking target, so consumers can
-# avoid a runtime libpixpat.so dep.
-libpixpat_static_dep = declare_dependency(include_directories : public_includes,
-                                          link_with : libpixpat.get_static_lib())
+if install_pixpat
+    install_headers('pixpat-native/inc/pixpat/pixpat.h', subdir : 'pixpat')
 
-install_headers('pixpat-native/inc/pixpat/pixpat.h', subdir : 'pixpat')
-
-pkg = import('pkgconfig')
-pkg.generate(libpixpat.get_shared_lib())
+    pkg = import('pkgconfig')
+    pkg.generate(libpixpat)
+endif
 
 if have_both
     subdir('pixpat-native/tests')
